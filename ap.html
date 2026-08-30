@@ -1,0 +1,176 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Modern Chat | Account Settings</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="bg-gradient-to-br from-gray-900 to-black text-white h-screen flex items-center justify-center p-4">
+
+    <div class="glass-container w-full max-w-lg p-8 shadow-2xl relative">
+        <a href="index.html" class="absolute top-6 left-6 text-gray-400 hover:text-white transition-colors flex items-center space-x-2 text-sm">
+            <i data-lucide="arrow-left" class="w-4 h-4"></i>
+            <span>Go back</span>
+        </a>
+
+        <div class="text-center mb-8 mt-4">
+            <div onclick="promptForAvatar()" 
+                 class="relative group w-24 h-24 bg-gradient-to-tr from-blue-600 to-purple-600 rounded-full mx-auto mb-4 flex items-center justify-center shadow-xl border-4 border-gray-800 cursor-pointer overflow-hidden transition-all hover:border-blue-500 hover:scale-105">
+                
+                <div id="avatar-container" class="absolute inset-0 w-full h-full rounded-full flex items-center justify-center">
+                    <span id="avatar-large" class="text-3xl font-bold text-white uppercase">??</span>
+                </div>
+
+                <div class="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 flex flex-col items-center justify-center transition-opacity rounded-full">
+                    <i data-lucide="camera" class="w-7 h-7 text-white mb-1"></i>
+                    <span class="text-[9px] font-black uppercase text-white tracking-widest">Update</span>
+                </div>
+            </div>
+            
+            <h1 class="text-2xl font-bold tracking-tight">Account Settings</h1>
+            <p class="text-gray-400 text-sm mt-1">Manage your digital identity</p>
+        </div>
+
+        <form id="update-form" class="space-y-5">
+            <div>
+                <label class="block text-[10px] font-bold text-gray-500 uppercase mb-1 ml-1 tracking-widest">Display Username</label>
+                <input type="text" id="new-username" required class="w-full bg-gray-900 border border-gray-800 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-blue-500 outline-none transition-all placeholder-gray-700">
+                <p class="text-[9px] text-gray-500 mt-1 ml-1 italic">*Changing your username will update your Discord thread title.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-[10px] font-bold text-gray-500 uppercase mb-1 ml-1 tracking-widest">New Password</label>
+                    <input type="password" id="new-password" placeholder="Leave blank to keep current" class="w-full bg-gray-900 border border-gray-800 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-blue-500 outline-none transition-all placeholder-gray-700">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold text-gray-500 uppercase mb-1 ml-1 tracking-widest">Email Address</label>
+                    <input type="email" id="new-email" class="w-full bg-gray-900 border border-gray-800 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-blue-500 outline-none transition-all placeholder-gray-700">
+                </div>
+            </div>
+
+            <div class="pt-4 space-y-3">
+                <button type="submit" id="save-btn" class="w-full bg-blue-600 hover:bg-blue-500 py-3 rounded-xl font-bold transition-all transform active:scale-95 shadow-lg shadow-blue-900/20 flex items-center justify-center space-x-2">
+                    <i data-lucide="save" class="w-4 h-4"></i>
+                    <span>Save Changes</span>
+                </button>
+                
+                <button type="button" onclick="logout()" class="w-full bg-transparent border border-gray-800 hover:bg-red-900/20 hover:border-red-900 text-gray-400 hover:text-red-400 py-3 rounded-xl font-bold transition-all text-sm">
+                    Logout of Account
+                </button>
+            </div>
+        </form>
+    </div>
+
+<script>
+        lucide.createIcons();
+        
+        // --- State Management ---
+        const currentName = localStorage.getItem('chat_user');
+        const currentUID = localStorage.getItem('chat_uid'); // Secure ID link
+        let pendingAvatarUrl = localStorage.getItem('chat_avatar') || ""; 
+
+        // Redirect if not authenticated
+        if (!currentName || !currentUID) window.location.href = 'auth.html';
+
+        // Helper to update the view
+        function updateAvatarView(url, username) {
+            const container = document.getElementById('avatar-container');
+            if (url && url !== "Default" && url.startsWith('http')) {
+                container.innerHTML = `<img src="${url}" class="w-full h-full object-cover rounded-full shadow-inner" onerror="this.src='https://ui-avatars.com/api/?name=${username}&background=0D0D0F&color=3b82f6'">`;
+            } else {
+                container.innerHTML = `<span id="avatar-large" class="text-3xl font-black text-blue-500 uppercase tracking-tighter">${username.substring(0, 2).toUpperCase()}</span>`;
+            }
+        }
+
+        // --- Initial Load ---
+        document.getElementById('new-username').value = currentName;
+        updateAvatarView(pendingAvatarUrl, currentName);
+
+        const form = document.getElementById('update-form');
+        const saveBtn = document.getElementById('save-btn');
+
+        // --- Avatar Selection ---
+        function promptForAvatar() {
+            const currentUrl = localStorage.getItem('chat_avatar') || "";
+            const newUrl = prompt("NODE_INPUT: Enter direct image URL (Imgur/Discord):", currentUrl);
+
+            if (newUrl === null) return; 
+
+            if (newUrl === "") {
+                pendingAvatarUrl = "Default";
+                updateAvatarView("", currentName);
+            } else if (newUrl.startsWith('http')) {
+                pendingAvatarUrl = newUrl;
+                updateAvatarView(newUrl, currentName);
+            } else {
+                alert("ERR_INVALID_PROTOCOL: URL must start with http/https");
+            }
+        }
+
+        // --- Submit Form (Save Changes) ---
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            saveBtn.disabled = true;
+            saveBtn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i> <span>SYNCING...</span>`;
+            lucide.createIcons();
+
+            const payload = {
+                action: 'update',
+                oldUsername: currentName,
+                newUsername: document.getElementById('new-username').value,
+                newPassword: document.getElementById('new-password').value,
+                newEmail: document.getElementById('new-email').value,
+                newProfilePic: pendingAvatarUrl,
+                uid: currentUID // Pass the UID to ensure the Worker updates the correct thread
+            };
+
+            try {
+                const res = await fetch('https://seenauth.fetched.workers.dev', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const data = await res.json();
+
+                if (data.success) {
+                    // Update Local Storage with new identity data
+                    localStorage.setItem('chat_user', payload.newUsername);
+                    localStorage.setItem('chat_avatar', payload.newProfilePic);
+                    
+                    alert("PROTOCOL_SUCCESS: Biometric data updated.");
+                    window.location.reload();
+                } else {
+                    alert("REJECTION: " + (data.error || "Update failed."));
+                    updateAvatarView(localStorage.getItem('chat_avatar'), currentName);
+                }
+            } catch (err) {
+                alert("CONNECTION_LOST: Check Auth Node status.");
+                console.error(err);
+            } finally {
+                saveBtn.disabled = false;
+                saveBtn.innerHTML = `<i data-lucide="save" class="w-4 h-4"></i> <span>Save Changes</span>`;
+                lucide.createIcons();
+            }
+        });
+
+        // --- COMPLETE PURGE (Logout) ---
+        function logout() {
+            if (!confirm("TERMINATE_SESSION: Are you sure?")) return;
+            
+            // Wipe all session metadata
+            localStorage.removeItem('chat_user');
+            localStorage.removeItem('chat_uid');    // CRITICAL: Clear the secure ID
+            localStorage.removeItem('chat_avatar'); 
+            
+            console.log("Session_Terminated: All local buffers cleared.");
+            window.location.href = 'auth.html';
+        }
+    </script>
+</body>
+</html>

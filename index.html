@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Fablous | Industrial</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="selection:bg-blue-500/30 h-screen flex overflow-hidden">
+    
+    <div class="terminal-overlay"></div>
+
+    <aside class="w-80 flex flex-col h-full z-20 border-r border-white/5 bg-[#050506]">
+        <div class="h-20 px-8 flex items-center justify-between border-b border-white/5 bg-black/40">
+            <div class="flex flex-col">
+                <div class="flex items-center space-x-2">
+                    <div class="w-1.5 h-1.5 bg-blue-500 shadow-[0_0_8px_#3b82f6]"></div>
+                    <span class="text-[11px] font-black uppercase tracking-[0.4em] text-blue-500 status-glitch">Fablous_OS</span>
+                </div>
+                <span class="text-[7px] font-mono text-gray-700 uppercase mt-1">Terminal.Authorized</span>
+            </div>
+            <div class="flex items-center space-x-1">
+                <a href="ap.html" class="p-2 text-gray-600 hover:text-blue-400 transition-all"><i data-lucide="settings" class="w-3.5 h-3.5"></i></a>
+                <button onclick="logout()" class="p-2 text-gray-600 hover:text-red-500 transition-all"><i data-lucide="power" class="w-3.5 h-3.5"></i></button>
+            </div>
+        </div>
+
+        <div class="flex-1 overflow-y-auto p-6 space-y-6">
+            <div>
+                <p class="text-[8px] font-bold text-gray-700 uppercase tracking-[0.3em] px-2 mb-4">Core_Nodes</p>
+                <div class="bracket-box top-left p-3 flex items-center justify-between text-blue-400 cursor-default">
+                    <div class="flex items-center space-x-3">
+                        <i data-lucide="terminal" class="w-3.5 h-3.5"></i>
+                        <span class="text-[11px] font-bold tracking-widest uppercase">General_Chat</span>
+                    </div>
+                    <span class="text-[8px] font-mono opacity-40">Active</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="p-6">
+            <div class="bracket-box top-left bottom-right bg-white/[0.02] p-4">
+                <div class="flex items-center space-x-4">
+                    <div class="w-12 h-12 border border-white/10 flex items-center justify-center text-[10px] font-mono text-blue-400 relative bg-black" id="user-avatar">
+                        ??
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <p class="text-[10px] font-black truncate tracking-wider text-white" id="display-username">SYNCHING...</p>
+                        <div class="flex items-center space-x-2 mt-1">
+                             <div class="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse"></div>
+                             <span id="clearance-badge" class="text-[7px] text-blue-500/60 uppercase font-mono tracking-tighter">Authorized_Operator</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <main class="flex-1 flex flex-col h-full relative bg-[#020203]">
+        <header class="h-20 px-10 flex items-center justify-between z-10 border-b border-white/5 bg-black/20">
+            <div class="flex items-center space-x-4">
+                <span class="text-[9px] font-mono text-blue-500/20 uppercase tracking-[0.4em]">Directory:</span>
+                <h2 class="font-black text-xs tracking-[0.2em] text-white uppercase">Primary_Data_Feed</h2>
+            </div>
+            <div class="hidden md:flex items-center space-x-10 text-right">
+                <div>
+                    <span class="text-[7px] text-gray-700 uppercase font-bold tracking-widest block">Connection</span>
+                    <span class="text-[10px] text-blue-500 font-mono tracking-tighter">STABLE // 024ms</span>
+                </div>
+                <div>
+                    <span class="text-[7px] text-gray-700 uppercase font-bold tracking-widest block">Protocol</span>
+                    <span class="text-[10px] text-blue-500 font-mono tracking-tighter">AES_256_V2</span>
+                </div>
+            </div>
+        </header>
+
+        <div id="chat-messages" class="flex-1 overflow-y-auto px-10 py-6 space-y-4 custom-scrollbar max-w-6xl mx-auto w-full">
+            </div>
+
+        <footer class="p-8">
+            <form id="chat-form" class="max-w-6xl mx-auto w-full">
+                <div class="bracket-box top-left bottom-right bg-white/[0.02] flex items-center p-1">
+                    <input type="file" id="file-input" class="hidden" accept="image/*,video/*,audio/*,.gif">
+                    <button type="button" id="upload-btn" class="p-4 text-gray-600 hover:text-blue-500 transition-colors">
+                        <i data-lucide="cpu" class="w-5 h-5"></i>
+                    </button>
+
+                    <input type="hidden" id="username" readonly>
+                    <input type="text" id="message-input" autocomplete="off" placeholder="INPUT DATA COMMAND..." 
+                           class="flex-1 bg-transparent border-none py-6 px-4 text-[12px] focus:ring-0 outline-none text-white placeholder-gray-800 font-mono tracking-widest">
+                    
+                    <button type="submit" class="px-10 border-l border-white/5 text-blue-500 hover:text-white font-mono text-[9px] font-black tracking-[0.3em] uppercase transition-all">
+                        Transmit
+                    </button>
+                </div>
+                <div class="mt-3 flex justify-between px-2">
+                    <span class="text-[7px] text-gray-800 font-mono uppercase">Node_Link: Established</span>
+                    <span class="text-[7px] text-gray-800 font-mono uppercase" id="char-count">0/2000_bytes</span>
+                </div>
+            </form>
+        </footer>
+    </main>
+
+    <script src="script.js"></script>
+<script>
+    // --- 1. CONFIGURATION ---
+    const STAFF_TAG_ID = "1486751177944203374";
+    const BAN_TAG_ID = "1486740350797217983";
+    const AUTH_WORKER = "https://seenauth.fetched.workers.dev";
+
+    // --- 2. SESSION & UI UNLOCK ---
+    // Using 'const' at top level is fine, but we'll re-verify inside the function
+    const user = localStorage.getItem('chat_user');
+    const avatar = localStorage.getItem('chat_avatar');
+    const uid = localStorage.getItem('chat_uid');
+
+    async function initUserSession() {
+        // Validation check: Redirect if no session exists
+        if (!user) {
+            window.location.href = 'auth.html';
+            return;
+        }
+
+        // --- 1. DOM ELEMENT TARGETING ---
+        const usernameInput = document.getElementById('username');
+        const displayUser = document.getElementById('display-username');
+        const avatarBox = document.getElementById('user-avatar');
+        const badgeEl = document.getElementById('clearance-badge');
+        const mainEl = document.querySelector('main');
+
+        // --- 2. INSTANT UI FEEDBACK (Kill 'SYNCHING' immediately) ---
+        document.body.classList.add('clearance-granted');
+        if (mainEl) {
+            mainEl.style.filter = 'none';
+            mainEl.style.pointerEvents = 'auto';
+        }
+
+        if (usernameInput) usernameInput.value = user;
+        if (displayUser) displayUser.innerText = user.toUpperCase();
+        
+        if (badgeEl && uid) {
+            badgeEl.innerText = `Operator_ID: #${uid.slice(-5)} // Authorized`;
+        }
+
+        // --- 3. AVATAR LOADING ---
+        if (avatarBox) {
+            if (avatar && avatar !== "" && avatar !== "Default") {
+                avatarBox.innerHTML = `
+                    <img src="${avatar}" class="w-full h-full object-cover grayscale-[20%] hover:grayscale-0 transition-all">
+                    <div class="absolute -top-1 -left-1 w-1.5 h-1.5 border-t border-l border-blue-500"></div>
+                `;
+            } else {
+                // Fallback to Initials
+                avatarBox.innerText = user.substring(0, 2).toUpperCase();
+                avatarBox.classList.add('flex', 'items-center', 'justify-center', 'text-blue-500', 'font-mono');
+            }
+        }
+
+        // --- 4. BACKGROUND REGISTRY SYNC ---
+        // We don't 'await' this so the UI stays responsive while fetching tags
+        checkUserGlobalStatus(user);
+    }
+
+    // --- 3. STATUS & REGISTRY SYNC ---
+    async function checkUserGlobalStatus(username) {
+        try {
+            const res = await fetch(`${AUTH_WORKER}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ action: 'staff_get_users' }) 
+            });
+            const users = await res.json();
+            const userData = users.find(u => u.name === username);
+
+            if (userData) {
+                const isBanned = userData.applied_tags?.includes(BAN_TAG_ID);
+                const isStaff = userData.applied_tags?.includes(STAFF_TAG_ID);
+                applyStatusBadges(isBanned, isStaff);
+            }
+        } catch (e) {
+            console.warn("Registry Sync Offline. Operating in Local_Mode.");
+        }
+    }
+
+    function applyStatusBadges(isBanned, isStaff) {
+        const displayUser = document.getElementById('display-username');
+        if (!displayUser) return;
+
+        let badgeHTML = '';
+        if (isBanned) {
+            badgeHTML = `<span class="ml-2 px-1.5 py-0.5 bg-red-500/10 border border-red-500/30 text-[7px] text-red-500 font-bold uppercase tracking-widest animate-pulse">Terminated</span>`;
+        } else if (isStaff) {
+            badgeHTML = `<span class="ml-2 px-1.5 py-0.5 bg-blue-500/10 border border-blue-500/30 text-[7px] text-blue-400 font-bold uppercase tracking-widest">System_Admin</span>`;
+        }
+
+        displayUser.innerHTML = `${user.toUpperCase()} ${badgeHTML}`;
+    }
+
+    // --- 4. INPUT & UTILITIES ---
+    const uploadBtn = document.getElementById('upload-btn');
+    const fileInput = document.getElementById('file-input');
+    const charCount = document.getElementById('char-count');
+    const msgInput = document.getElementById('message-input');
+
+    if (uploadBtn) uploadBtn.addEventListener('click', () => fileInput.click());
+
+    if (fileInput) {
+        fileInput.addEventListener('change', () => {
+            if (fileInput.files.length > 0) {
+                uploadBtn.classList.replace('text-gray-600', 'text-blue-500');
+                uploadBtn.classList.add('animate-pulse');
+                if (charCount) charCount.innerText = `FILE_STAGED // ${fileInput.files[0].name.toUpperCase()}`;
+            }
+        });
+    }
+
+    if (msgInput && charCount) {
+        msgInput.addEventListener('input', (e) => {
+            charCount.innerText = `${e.target.value.length}/2000_BYTES`;
+        });
+    }
+
+    function logout() {
+        if(!confirm("TERMINATE_SESSION: Purge local buffers?")) return;
+        localStorage.clear();
+        window.location.href = 'auth.html';
+    }
+
+    // --- 5. SECURE EXECUTION ---
+    // This ensures the script only runs AFTER the HTML is fully parsed
+    document.addEventListener('DOMContentLoaded', () => {
+        initUserSession();
+        if (window.lucide) lucide.createIcons();
+    });
+</script>
+</body>
+</html>

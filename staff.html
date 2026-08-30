@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fablous | Staff Command</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="bg-[#050506] text-white h-screen flex flex-col font-sans overflow-hidden">
+
+    <header class="h-16 px-8 border-b border-white/5 flex items-center justify-between bg-black/40 backdrop-blur-md z-20">
+        <div class="flex items-center space-x-4">
+            <div class="w-2 h-2 bg-red-500 animate-pulse shadow-[0_0_10px_red]"></div>
+            <h1 class="text-xs font-black uppercase tracking-[0.3em] text-red-500">Staff Command Center</h1>
+        </div>
+        <nav class="flex space-x-1 bg-white/5 p-1 rounded-lg border border-white/5">
+            <button onclick="switchTab('messages')" id="btn-messages" class="tab-btn active px-4 py-1.5 text-[10px] font-bold uppercase tracking-wider rounded-md transition-all">Messages</button>
+            <button onclick="switchTab('users')" id="btn-users" class="tab-btn px-4 py-1.5 text-[10px] font-bold uppercase tracking-wider rounded-md transition-all">User Directory</button>
+        </nav>
+        <a href="index.html" class="text-[10px] font-mono text-gray-500 hover:text-white uppercase tracking-tighter">Exit Terminal _</a>
+    </header>
+
+    <main class="flex-1 overflow-hidden relative">
+        <div id="tab-messages" class="h-full flex flex-col p-6 space-y-4">
+            <div class="flex justify-between items-center px-2">
+                <span class="text-[10px] font-mono text-blue-500/50 uppercase">Live_Feed // Webhook_Intercept</span>
+                <button onclick="fetchStaffMessages()" class="p-2 hover:bg-white/5 rounded border border-white/5"><i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i></button>
+            </div>
+            <div id="staff-msg-list" class="flex-1 overflow-y-auto space-y-2 custom-scrollbar pr-2"></div>
+        </div>
+
+        <div id="tab-users" class="hidden h-full flex flex-col p-6 space-y-4">
+            <div class="flex justify-between items-center px-2">
+                <span class="text-[10px] font-mono text-blue-500/50 uppercase">Registry // Database_Scan</span>
+                <button onclick="fetchStaffUsers()" class="p-2 hover:bg-white/5 rounded border border-white/5"><i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i></button>
+            </div>
+
+            <div class="px-2">
+                <div class="relative group">
+                    <input type="text" id="user-search" placeholder="FILTER NODES BY USERNAME..." 
+                           class="w-full bg-white/5 border border-white/10 py-2 px-10 text-[11px] font-mono text-blue-400 focus:outline-none focus:border-blue-500/50 transition-all placeholder-gray-700">
+                    <i data-lucide="search" class="w-4 h-4 absolute left-3 top-2.5 text-gray-700 group-focus-within:text-blue-500 transition-colors"></i>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto flex-1 custom-scrollbar">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="text-[9px] uppercase tracking-[0.2em] text-gray-600 border-b border-white/5">
+                            <th class="pb-3 pl-4">Node_ID (Username)</th>
+                            <th class="pb-3">Status</th>
+                            <th class="pb-3">Clearance</th>
+                            <th class="pb-3 text-right pr-4">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="staff-user-list" class="text-xs font-mono"></tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <style>
+        .tab-btn { color: #666; }
+        .tab-btn.active { background: rgba(59, 130, 246, 0.1); color: #3b82f6; border: 1px solid rgba(59, 130, 246, 0.2); }
+        tr:hover { background: rgba(255,255,255,0.02); }
+        .custom-scrollbar::-webkit-scrollbar { width: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #222; border-radius: 10px; }
+    </style>
+
+<script>
+    const STAFF_TAG_ID = "1486751177944203374";
+    const BAN_TAG_ID = "1486740350797217983";
+    
+    // --- MULTI-BOT CONFIGURATION ---
+    const AUTH_WORKER = "https://seenauth.fetched.workers.dev"; // Forum Bot (Accounts)
+    const CHAT_WORKER = "https://seen.fetched.workers.dev";     // Chat Bot (Messages)
+    // -------------------------------
+
+    let cachedUsers = []; // Stores the full registry for instant local filtering
+
+    // --- SECURITY LOCK: CLEARANCE CHECK ---
+    async function verifyStaffClearance() {
+        const user = localStorage.getItem('chat_user');
+        if (!user) { window.location.href = 'auth.html'; return; }
+
+        try {
+            const res = await fetch(`${AUTH_WORKER}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ action: 'verify_staff', username: user })
+            });
+            const data = await res.json();
+            
+            if (!data.isStaff) {
+                alert("⚠️ ACCESS DENIED: High-level clearance required.");
+                window.location.href = 'index.html';
+            } else {
+                document.body.classList.add('clearance-granted');
+                const mainElement = document.querySelector('main');
+                if (mainElement) {
+                    mainElement.style.filter = 'none';
+                    mainElement.style.pointerEvents = 'auto';
+                    mainElement.style.opacity = '1';
+                }
+                fetchStaffMessages();
+            }
+        } catch (e) { 
+            console.error("Clearance Error:", e);
+            window.location.href = 'index.html'; 
+        }
+    }
+
+    function switchTab(tab) {
+        document.getElementById('tab-messages').classList.toggle('hidden', tab !== 'messages');
+        document.getElementById('tab-users').classList.toggle('hidden', tab !== 'users');
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById('btn-' + tab).classList.add('active');
+        if(tab === 'messages') fetchStaffMessages();
+        else fetchStaffUsers();
+    }
+
+    // --- MESSAGE TAB LOGIC (FIXED) ---
+    async function fetchStaffMessages() {
+        const list = document.getElementById('staff-msg-list');
+        list.innerHTML = `<p class="text-[10px] font-mono animate-pulse p-4 text-blue-400">SYNCING CHAT DECRYPTOR...</p>`;
+        try {
+            const res = await fetch(`${CHAT_WORKER}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' }, // CRITICAL FIX
+                body: JSON.stringify({ action: 'staff_get_messages' })
+            });
+            
+            if (!res.ok) throw new Error("Worker responded with error status");
+            const msgs = await res.json();
+            
+            list.innerHTML = msgs.map(m => {
+                const hasAttachment = m.attachments && m.attachments.length > 0;
+                const displayContent = m.content || (hasAttachment ? "[IMAGE_ATTACHMENT]" : "[EMPTY_NODE]");
+                const authorName = m.author?.username || "Unknown_Entity";
+
+                return `
+                    <div class="flex items-center justify-between p-3 bg-white/5 border border-white/5 group mb-2 hover:border-blue-500/30 transition-all">
+                        <div class="flex flex-col">
+                            <span class="text-[10px] font-bold text-blue-400 uppercase tracking-tighter">${authorName}</span>
+                            <span class="text-xs text-gray-300 font-mono">${displayContent}</span>
+                        </div>
+                        <div class="flex items-center space-x-2">
+                            <span class="text-[8px] text-gray-600 font-mono opacity-0 group-hover:opacity-100 transition-opacity">
+                                ${new Date(m.timestamp).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
+                            </span>
+                            <button onclick="deleteMessage('${m.id}')" class="opacity-0 group-hover:opacity-100 p-2 text-red-500 hover:bg-red-500/10 rounded transition-all">
+                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            lucide.createIcons();
+        } catch (e) { 
+            console.error("Fetch Error:", e);
+            list.innerHTML = "<p class='p-4 text-red-500 text-xs font-mono uppercase tracking-widest'>Fatal Error: Decryption_Failed</p>"; 
+        }
+    }
+
+    // --- USER TAB LOGIC ---
+    async function fetchStaffUsers() {
+        const list = document.getElementById('staff-user-list');
+        list.innerHTML = `<tr><td colspan="4" class="p-4 text-[10px] animate-pulse text-blue-400">QUERYING ACCOUNT REGISTRY...</td></tr>`;
+        try {
+            const res = await fetch(`${AUTH_WORKER}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ action: 'staff_get_users' })
+            });
+            cachedUsers = await res.json();
+            renderUsers(cachedUsers);
+        } catch (e) { 
+            list.innerHTML = "<tr><td colspan='4' class='p-4 text-red-500 font-mono uppercase'>Registry scan failed.</td></tr>"; 
+        }
+    }
+
+    function renderUsers(usersToDisplay) {
+        const list = document.getElementById('staff-user-list');
+        if (usersToDisplay.length === 0) {
+            list.innerHTML = `<tr><td colspan="4" class="p-8 text-center text-[10px] text-gray-600 font-mono uppercase tracking-widest">No matching nodes found.</td></tr>`;
+            return;
+        }
+
+        list.innerHTML = usersToDisplay.map(u => {
+            const isStaff = u.applied_tags?.includes(STAFF_TAG_ID);
+            const isBanned = u.applied_tags?.includes(BAN_TAG_ID);
+            return `
+            <tr class="border-b border-white/5 hover:bg-white/[0.02] transition-colors">
+                <td class="py-4 pl-4"><span class="font-bold ${isStaff ? 'text-red-400' : 'text-gray-200'}">${u.name}</span></td>
+                <td>
+                    <span class="px-2 py-0.5 rounded-[2px] text-[9px] font-bold border ${isBanned ? 'bg-red-900/20 text-red-400 border-red-500/20' : 'bg-green-900/20 text-green-400 border-green-500/20'}">
+                        ${isBanned ? 'TERMINATED' : 'ACTIVE_NODE'}
+                    </span>
+                </td>
+                <td class="text-[10px] text-gray-500 uppercase font-mono">${isStaff ? 'System_Admin' : 'Operator'}</td>
+                <td class="text-right pr-4 space-x-3">
+                    <button onclick="toggleTag('${u.id}', '${STAFF_TAG_ID}', ${isStaff})" class="text-[9px] uppercase font-bold text-gray-400 hover:text-blue-400 transition-colors">${isStaff ? 'Demote' : 'Promote'}</button>
+                    <button onclick="toggleTag('${u.id}', '${BAN_TAG_ID}', ${isBanned})" class="text-[9px] uppercase font-bold ${isBanned ? 'text-green-500' : 'text-orange-500'} hover:opacity-100 transition-colors">${isBanned ? 'Reactivate' : 'Terminate'}</button>
+                    <button onclick="deleteAccount('${u.id}', '${u.name}')" class="text-[9px] uppercase font-bold text-red-600 hover:text-red-400 transition-colors">Wipe</button>
+                </td>
+            </tr>`;
+        }).join('');
+        lucide.createIcons();
+    }
+
+    // --- EVENT LISTENERS ---
+    document.getElementById('user-search')?.addEventListener('input', (e) => {
+        const searchTerm = e.target.value.toLowerCase();
+        const filtered = cachedUsers.filter(u => u.name.toLowerCase().includes(searchTerm));
+        renderUsers(filtered);
+    });
+
+    // --- ACTIONS ---
+    async function toggleTag(threadId, tagId, hasTag) {
+        if(!confirm("MANUALLY OVERRIDE PERMISSIONS?")) return;
+        await fetch(`${AUTH_WORKER}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'staff_toggle_tag', threadId, tagId, hasTag })
+        });
+        fetchStaffUsers();
+    }
+
+    async function deleteAccount(threadId, name) {
+        if(!confirm(`☢️ NUCLEAR OPTION: Permanentely wipe all data for "${name}"?`)) return;
+        await fetch(`${AUTH_WORKER}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'staff_delete_thread', threadId })
+        });
+        fetchStaffUsers();
+    }
+
+    async function deleteMessage(msgId) {
+        if(!confirm("PURGE MESSAGE FROM LOGS?")) return;
+        try {
+            await fetch(`${CHAT_WORKER}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' }, // CRITICAL FIX
+                body: JSON.stringify({ action: 'staff_delete_msg', msgId })
+            });
+            fetchStaffMessages();
+        } catch (e) {
+            console.error("Delete failed:", e);
+        }
+    }
+
+    // Initialize
+    verifyStaffClearance();
+    lucide.createIcons();
+</script>
+</body>
+</html>

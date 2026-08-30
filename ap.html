@@ -81,37 +81,35 @@
 
         const DEV_URL = 'https://dev.seen-1s4.pages.dev/';
         const LIVE_URL = 'https://seen-1s4.pages.dev/';
+        const DEV_HOST = 'dev.seen-1s4.pages.dev';
 
-        function getLiveTarget() {
-            const hostname = window.location.hostname;
-            if (hostname === 'dev.seen-1s4.pages.dev') {
-                return LIVE_URL;
+        function getBuildModePreference() {
+            const storedMode = localStorage.getItem('fablous_build_mode');
+            if (storedMode === 'dev' || storedMode === 'live') {
+                return storedMode;
             }
-            if (hostname === 'seen-1s4.pages.dev' || hostname === 'www.seen-1s4.pages.dev') {
-                return window.location.origin;
-            }
-            return LIVE_URL;
+            return window.location.hostname === DEV_HOST ? 'dev' : 'live';
         }
 
         function setBuildMode(mode) {
             localStorage.setItem('fablous_build_mode', mode);
-            const target = mode === 'dev' ? DEV_URL : getLiveTarget();
+            const target = mode === 'dev' ? DEV_URL : LIVE_URL;
             if (target && window.location.href !== target && window.location.href !== `${target}/`) {
                 window.location.href = target;
             }
         }
 
         function enforceBuildMode() {
-            const mode = localStorage.getItem('fablous_build_mode') || 'live';
+            const mode = getBuildModePreference();
             const hostname = window.location.hostname;
 
-            if (mode === 'dev' && hostname !== 'dev.seen-1s4.pages.dev') {
+            if (mode === 'dev' && hostname !== DEV_HOST) {
                 window.location.href = DEV_URL;
                 return;
             }
 
-            if (mode === 'live' && hostname === 'dev.seen-1s4.pages.dev') {
-                window.location.href = getLiveTarget();
+            if (mode === 'live' && hostname === DEV_HOST) {
+                window.location.href = LIVE_URL;
             }
         }
 
@@ -119,7 +117,7 @@
             const buildModeLabel = document.getElementById('build-mode-label');
             const devButton = document.getElementById('dev-build-btn');
             const liveButton = document.getElementById('live-build-btn');
-            const mode = localStorage.getItem('fablous_build_mode') || 'live';
+            const mode = getBuildModePreference();
             const isDev = mode === 'dev';
 
             if (buildModeLabel) {

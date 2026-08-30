@@ -53,6 +53,17 @@
             </div>
 
             <div class="pt-4 space-y-3">
+                <div class="rounded-2xl border border-gray-800 bg-gray-950/70 p-3">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-[10px] font-bold uppercase tracking-[0.25em] text-gray-500">Build Mode</span>
+                        <span id="build-mode-label" class="text-[10px] font-bold uppercase tracking-[0.2em] text-blue-400">Live</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button type="button" id="dev-build-btn" class="rounded-xl border border-blue-500/30 bg-blue-500/10 px-3 py-2 text-[10px] font-black uppercase tracking-[0.2em] text-blue-300 transition hover:bg-blue-500/20">Dev</button>
+                        <button type="button" id="live-build-btn" class="rounded-xl border border-gray-700 bg-gray-900 px-3 py-2 text-[10px] font-black uppercase tracking-[0.2em] text-gray-300 transition hover:border-gray-500 hover:text-white">Live</button>
+                    </div>
+                </div>
+
                 <button type="submit" id="save-btn" class="w-full bg-blue-600 hover:bg-blue-500 py-3 rounded-xl font-bold transition-all transform active:scale-95 shadow-lg shadow-blue-900/20 flex items-center justify-center space-x-2">
                     <i data-lucide="save" class="w-4 h-4"></i>
                     <span>Save Changes</span>
@@ -67,6 +78,77 @@
 
 <script>
         lucide.createIcons();
+
+        const DEV_URL = 'https://dev.seen-1s4.pages.dev/';
+        const LIVE_URL = 'https://seen-1s4.pages.dev/';
+
+        function getLiveTarget() {
+            const hostname = window.location.hostname;
+            if (hostname === 'dev.seen-1s4.pages.dev') {
+                return LIVE_URL;
+            }
+            if (hostname === 'seen-1s4.pages.dev' || hostname === 'www.seen-1s4.pages.dev') {
+                return window.location.origin;
+            }
+            return LIVE_URL;
+        }
+
+        function setBuildMode(mode) {
+            localStorage.setItem('fablous_build_mode', mode);
+            const target = mode === 'dev' ? DEV_URL : getLiveTarget();
+            if (target && window.location.href !== target && window.location.href !== `${target}/`) {
+                window.location.href = target;
+            }
+        }
+
+        function enforceBuildMode() {
+            const mode = localStorage.getItem('fablous_build_mode') || 'live';
+            const hostname = window.location.hostname;
+
+            if (mode === 'dev' && hostname !== 'dev.seen-1s4.pages.dev') {
+                window.location.href = DEV_URL;
+                return;
+            }
+
+            if (mode === 'live' && hostname === 'dev.seen-1s4.pages.dev') {
+                window.location.href = getLiveTarget();
+            }
+        }
+
+        function renderBuildMode() {
+            const buildModeLabel = document.getElementById('build-mode-label');
+            const devButton = document.getElementById('dev-build-btn');
+            const liveButton = document.getElementById('live-build-btn');
+            const mode = localStorage.getItem('fablous_build_mode') || 'live';
+            const isDev = mode === 'dev';
+
+            if (buildModeLabel) {
+                buildModeLabel.textContent = isDev ? 'Dev' : 'Live';
+                buildModeLabel.classList.toggle('text-blue-400', isDev);
+                buildModeLabel.classList.toggle('text-green-400', !isDev);
+            }
+
+            if (devButton) {
+                devButton.classList.toggle('bg-blue-500/20', isDev);
+                devButton.classList.toggle('border-blue-500', isDev);
+                devButton.classList.toggle('text-blue-200', isDev);
+                devButton.classList.toggle('bg-gray-900', !isDev);
+                devButton.classList.toggle('border-gray-700', !isDev);
+                devButton.classList.toggle('text-gray-300', !isDev);
+            }
+
+            if (liveButton) {
+                liveButton.classList.toggle('bg-green-500/20', !isDev);
+                liveButton.classList.toggle('border-green-500', !isDev);
+                liveButton.classList.toggle('text-green-200', !isDev);
+                liveButton.classList.toggle('bg-gray-900', isDev);
+                liveButton.classList.toggle('border-gray-700', isDev);
+                liveButton.classList.toggle('text-gray-300', isDev);
+            }
+        }
+
+        enforceBuildMode();
+        renderBuildMode();
         
         // --- State Management ---
         const currentName = localStorage.getItem('chat_user');
@@ -92,6 +174,14 @@
 
         const form = document.getElementById('update-form');
         const saveBtn = document.getElementById('save-btn');
+
+        document.getElementById('dev-build-btn')?.addEventListener('click', () => {
+            setBuildMode('dev');
+        });
+
+        document.getElementById('live-build-btn')?.addEventListener('click', () => {
+            setBuildMode('live');
+        });
 
         // --- Avatar Selection ---
         function promptForAvatar() {

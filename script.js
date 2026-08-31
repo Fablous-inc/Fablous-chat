@@ -8,6 +8,23 @@ const filePreview = document.getElementById('file-preview');
 const WORKER_URL = 'https://seen.fetched.workers.dev/';
 let seenMessages = new Set();
 
+function resolveAvatarUrl(name, avatarValue, discordId = null, discordAvatar = null) {
+    const cleanName = (name || 'User').trim() || 'User';
+    const directValue = (avatarValue || '').trim();
+
+    if (directValue && directValue !== 'Default' && directValue !== 'default' && directValue !== 'null') {
+        if (directValue.startsWith('http://') || directValue.startsWith('https://') || directValue.startsWith('blob:')) {
+            return directValue;
+        }
+    }
+
+    if (discordId && discordAvatar) {
+        return `https://cdn.discordapp.com/avatars/${discordId}/${discordAvatar}.png`;
+    }
+
+    return `https://ui-avatars.com/api/?name=${encodeURIComponent(cleanName)}&background=0D0D0F&color=3b82f6&size=128`;
+}
+
 /**
  * 1. INDUSTRIAL MESSAGE GENERATOR (WITH ACTIONS)
  */
@@ -53,9 +70,12 @@ function appendMessage(msgData, isOptimistic = false) {
     const isSystem = user === "SYSTEM";
 
     // 4. AVATAR EXTRACTION
-    const avatarUrl = msgData.avatar || (msgData.author?.avatar 
-        ? `https://cdn.discordapp.com/avatars/${msgData.author.id}/${msgData.author.avatar}.png` 
-        : `https://ui-avatars.com/api/?name=${user}&background=0D0D0F&color=3b82f6`);
+    const avatarUrl = resolveAvatarUrl(
+        user,
+        msgData.avatar || localStorage.getItem('chat_avatar') || '',
+        msgData.author?.id,
+        msgData.author?.avatar
+    );
 
     // 5. ATTACHMENT LOGIC (Handles Discord CDN & Local Optimistic Blobs)
     let attachmentsHtml = "";

@@ -111,77 +111,97 @@
     const BAN_TAG_ID = "1486740350797217983";
     const AUTH_WORKER = "https://seenauth.fetched.workers.dev";
 
-    // --- 2. SESSION & UI UNLOCK ---
-    // Using 'const' at top level is fine, but we'll re-verify inside the function
-    const user = localStorage.getItem('chat_user');
-    const avatar = localStorage.getItem('chat_avatar');
-    const uid = localStorage.getItem('chat_uid');
+    function getSessionValue(key) {
+        const value = localStorage.getItem(key);
+        return value ? value.trim() : '';
+    }
 
-    async function initUserSession() {
-        // Validation check: Redirect if no session exists
+    function getSafeAvatarUrl(rawAvatar, username) {
+        const cleanName = (username || 'User').trim() || 'User';
+        const avatar = (rawAvatar || '').trim();
+
+        if (avatar && avatar !== 'Default' && avatar !== 'default' && avatar !== 'null' && !avatar.startsWith('undefined')) {
+            if (avatar.startsWith('http://') || avatar.startsWith('https://') || avatar.startsWith('blob:')) {
+                return avatar;
+            }
+        }
+
+        return `https://ui-avatars.com/api/?name=${encodeURIComponent(cleanName)}&background=0D0D0F&color=3b82f6&size=128`;
+    }
+
+    function renderUserIdentity() {
+        const user = getSessionValue('chat_user');
+        const avatar = getSessionValue('chat_avatar');
+        const uid = getSessionValue('chat_uid');
+
         if (!user) {
             window.location.href = 'auth.html';
             return;
         }
 
-        // --- 1. DOM ELEMENT TARGETING ---
         const usernameInput = document.getElementById('username');
         const displayUser = document.getElementById('display-username');
         const avatarBox = document.getElementById('user-avatar');
         const badgeEl = document.getElementById('clearance-badge');
         const mainEl = document.querySelector('main');
 
-        // --- 2. INSTANT UI FEEDBACK (Kill 'SYNCHING' immediately) ---
-        document.body.classList.add('clearance-granted');
+        if (usernameInput) usernameInput.value = user;
+        if (displayUser) displayUser.textContent = user.toUpperCase();
+
+        if (badgeEl) {
+            badgeEl.textContent = uid ? `Operator_ID: #${uid.slice(-5).toUpperCase()} // Authorized` : 'Authorized_Operator';
+        }
+
         if (mainEl) {
             mainEl.style.filter = 'none';
             mainEl.style.pointerEvents = 'auto';
         }
 
-        if (usernameInput) usernameInput.value = user;
-        if (displayUser) displayUser.innerText = user.toUpperCase();
-        
-        if (badgeEl && uid) {
-            badgeEl.innerText = `Operator_ID: #${uid.slice(-5)} // Authorized`;
-        }
-
-        // --- 3. AVATAR LOADING ---
         if (avatarBox) {
-            if (avatar && avatar !== "" && avatar !== "Default") {
-                avatarBox.innerHTML = `
-                    <img src="${avatar}" class="w-full h-full object-cover grayscale-[20%] hover:grayscale-0 transition-all">
-                    <div class="absolute -top-1 -left-1 w-1.5 h-1.5 border-t border-l border-blue-500"></div>
-                `;
-            } else {
-                // Fallback to Initials
-                avatarBox.innerText = user.substring(0, 2).toUpperCase();
-                avatarBox.classList.add('flex', 'items-center', 'justify-center', 'text-blue-500', 'font-mono');
-            }
+            const avatarUrl = getSafeAvatarUrl(avatar, user);
+            avatarBox.innerHTML = `
+                <img src="${avatarUrl}" class="w-full h-full object-cover grayscale-[20%] hover:grayscale-0 transition-all" onerror="this.onerror=null; this.src='https://ui-avatars.com/api/?name=${encodeURIComponent(user)}&background=0D0D0F&color=3b82f6&size=128';">
+                <div class="absolute -top-1 -left-1 w-1.5 h-1.5 border-t border-l border-blue-500"></div>
+            `;
         }
-
-        // --- 4. BACKGROUND REGISTRY SYNC ---
-        // We don't 'await' this so the UI stays responsive while fetching tags
-        checkUserGlobalStatus(user);
     }
 
-    // --- 3. STATUS & REGISTRY SYNC ---
+    async function initUserSession() {
+        const user = getSessionValue('chat_user');
+        if (!user) {
+            window.location.href = 'auth.html';
+            return;
+        }
+
+        renderUserIdentity();
+        document.body.classList.add('clearance-granted');
+        await checkUserGlobalStatus(user);
+    }
+
     async function checkUserGlobalStatus(username) {
+        if (!username) return;
+
         try {
             const res = await fetch(`${AUTH_WORKER}`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ action: 'staff_get_users' }) 
+                body: JSON.stringify({ action: 'staff_get_users' })
             });
-            const users = await res.json();
-            const userData = users.find(u => u.name === username);
+
+            const data = await res.json();
+            const users = Array.isArray(data) ? data : [];
+            const userData = users.find(u => (u.name || u.username) === username);
 
             if (userData) {
                 const isBanned = userData.applied_tags?.includes(BAN_TAG_ID);
                 const isStaff = userData.applied_tags?.includes(STAFF_TAG_ID);
                 applyStatusBadges(isBanned, isStaff);
+            } else {
+                applyStatusBadges(false, false);
             }
         } catch (e) {
             console.warn("Registry Sync Offline. Operating in Local_Mode.");
+            applyStatusBadges(false, false);
         }
     }
 
@@ -189,14 +209,16 @@
         const displayUser = document.getElementById('display-username');
         if (!displayUser) return;
 
+        const currentUser = getSessionValue('chat_user') || 'User';
         let badgeHTML = '';
+
         if (isBanned) {
             badgeHTML = `<span class="ml-2 px-1.5 py-0.5 bg-red-500/10 border border-red-500/30 text-[7px] text-red-500 font-bold uppercase tracking-widest animate-pulse">Terminated</span>`;
         } else if (isStaff) {
             badgeHTML = `<span class="ml-2 px-1.5 py-0.5 bg-blue-500/10 border border-blue-500/30 text-[7px] text-blue-400 font-bold uppercase tracking-widest">System_Admin</span>`;
         }
 
-        displayUser.innerHTML = `${user.toUpperCase()} ${badgeHTML}`;
+        displayUser.innerHTML = `${currentUser.toUpperCase()} ${badgeHTML}`;
     }
 
     // --- 4. INPUT & UTILITIES ---
@@ -205,7 +227,9 @@
     const charCount = document.getElementById('char-count');
     const msgInput = document.getElementById('message-input');
 
-    if (uploadBtn) uploadBtn.addEventListener('click', () => fileInput.click());
+    if (uploadBtn && fileInput) {
+        uploadBtn.addEventListener('click', () => fileInput.click());
+    }
 
     if (fileInput) {
         fileInput.addEventListener('change', () => {
@@ -229,8 +253,6 @@
         window.location.href = 'auth.html';
     }
 
-    // --- 5. SECURE EXECUTION ---
-    // This ensures the script only runs AFTER the HTML is fully parsed
     document.addEventListener('DOMContentLoaded', () => {
         initUserSession();
         if (window.lucide) lucide.createIcons();

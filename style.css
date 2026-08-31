@@ -1,18 +1,18 @@
 :root {
-    --bg: #f3f6fb;
-    --bg-soft: #eef3ff;
-    --panel: rgba(255, 255, 255, 0.86);
-    --panel-strong: #ffffff;
-    --panel-alt: #f8fafc;
-    --sidebar: #f7f9fc;
-    --border: rgba(148, 163, 184, 0.28);
-    --text: #111827;
-    --muted: #64748b;
-    --muted-strong: #475569;
-    --primary: #4f46e5;
-    --primary-soft: #eef2ff;
-    --success: #10b981;
-    --shadow: 0 18px 40px rgba(15, 23, 42, 0.08);
+    --bg: #0b1020;
+    --bg-soft: #111827;
+    --panel: rgba(15, 23, 42, 0.92);
+    --panel-strong: #111827;
+    --panel-alt: #0f172a;
+    --sidebar: #0b1220;
+    --border: rgba(148, 163, 184, 0.18);
+    --text: #e5edf9;
+    --muted: #94a3b8;
+    --muted-strong: #cbd5e1;
+    --primary: #60a5fa;
+    --primary-soft: rgba(96, 165, 250, 0.14);
+    --success: #34d399;
+    --shadow: 0 18px 45px rgba(2, 6, 23, 0.42);
 }
 
 * {
@@ -24,7 +24,9 @@
 html, body {
     height: 100%;
     width: 100%;
-    background: linear-gradient(180deg, var(--bg-soft) 0%, var(--bg) 100%);
+    background:
+        radial-gradient(circle at top, rgba(96, 165, 250, 0.12), transparent 22%),
+        linear-gradient(180deg, #0b1020 0%, #0f172a 100%);
     color: var(--text);
     font-family: Inter, "Segoe UI", sans-serif;
     overflow: hidden;
@@ -37,10 +39,10 @@ body::before {
 
 aside {
     width: 280px;
-    background: rgba(255, 255, 255, 0.7);
+    background: rgba(11, 18, 32, 0.96);
     border-right: 1px solid var(--border);
     backdrop-filter: blur(14px);
-    box-shadow: inset -1px 0 0 rgba(255,255,255,0.75);
+    box-shadow: inset -1px 0 0 rgba(148, 163, 184, 0.08);
     z-index: 2;
 }
 
@@ -53,14 +55,14 @@ main {
     display: flex;
     flex-direction: column;
     min-width: 0;
-    background: rgba(255, 255, 255, 0.35);
+    background: linear-gradient(180deg, rgba(15, 23, 42, 0.96), rgba(11, 16, 28, 0.98));
     position: relative;
 }
 
 header {
     height: 72px;
     border-bottom: 1px solid var(--border);
-    background: rgba(255, 255, 255, 0.7);
+    background: rgba(15, 23, 42, 0.78);
     backdrop-filter: blur(12px);
     padding: 0 2rem;
     display: flex;
@@ -78,8 +80,8 @@ header {
     align-items: stretch;
     gap: 1rem;
     background:
-        radial-gradient(circle at top, rgba(79, 70, 229, 0.06), transparent 35%),
-        linear-gradient(180deg, rgba(255,255,255,0.16), rgba(248,250,252,0.72));
+        radial-gradient(circle at top, rgba(96, 165, 250, 0.07), transparent 28%),
+        linear-gradient(180deg, rgba(15, 23, 42, 0.4), rgba(11, 16, 28, 0.96));
 }
 
 .msg-node {
@@ -87,9 +89,9 @@ header {
     margin: 0 auto;
     padding: 1rem 1.1rem;
     border: 1px solid var(--border);
-    border-radius: 22px;
-    background: rgba(255, 255, 255, 0.88);
-    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.05);
+    border-radius: 20px;
+    background: rgba(15, 23, 42, 0.9);
+    box-shadow: 0 12px 28px rgba(2, 6, 23, 0.25);
     display: flex;
     align-items: flex-start;
     gap: 0.9rem;
@@ -99,8 +101,8 @@ header {
 
 .msg-node:hover {
     transform: translateY(-1px);
-    box-shadow: 0 16px 30px rgba(15, 23, 42, 0.08);
-    border-color: rgba(79, 70, 229, 0.2);
+    box-shadow: 0 16px 30px rgba(2, 6, 23, 0.35);
+    border-color: rgba(96, 165, 250, 0.26);
 }
 
 .msg-node::before {
@@ -118,23 +120,23 @@ header {
     width: 40px;
     height: 40px;
     border-radius: 14px;
-    border: 1px solid rgba(148, 163, 184, 0.35);
+    border: 1px solid rgba(148, 163, 184, 0.25);
     overflow: hidden;
-    background: linear-gradient(135deg, #e2e8f0 0%, #dfeafe 100%);
+    background: linear-gradient(135deg, rgba(30, 41, 59, 1) 0%, rgba(51, 65, 85, 1) 100%);
 }
 
 footer {
     padding: 1.25rem 1.5rem 1.6rem;
-    background: rgba(255, 255, 255, 0.62);
+    background: rgba(15, 23, 42, 0.7);
     border-top: 1px solid var(--border);
 }
 
 .bracket-container,
 .bracket-box {
-    background: rgba(255, 255, 255, 0.9) !important;
+    background: rgba(17, 24, 39, 0.84) !important;
     border: 1px solid var(--border) !important;
     border-radius: 18px !important;
-    box-shadow: 0 12px 24px rgba(15, 23, 42, 0.04);
+    box-shadow: 0 12px 24px rgba(2, 6, 23, 0.22);
     position: relative;
     display: flex;
     align-items: center;
@@ -168,7 +170,7 @@ footer {
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb {
-    background: rgba(148, 163, 184, 0.5);
+    background: rgba(148, 163, 184, 0.38);
     border-radius: 999px;
     border: 2px solid transparent;
     background-clip: content-box;
@@ -181,7 +183,7 @@ footer {
 .banned-badge {
     background: rgba(239, 68, 68, 0.08);
     border: 1px solid rgba(239, 68, 68, 0.2);
-    color: #dc2626;
+    color: #fca5a5;
     border-radius: 999px;
     font-size: 8px;
     padding: 2px 6px;

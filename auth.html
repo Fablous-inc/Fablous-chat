@@ -69,11 +69,21 @@
         submitBtn.disabled = true;
         submitBtn.innerHTML = `<span class="animate-pulse">Processing Node...</span>`;
 
+        const username = (document.getElementById('username').value || '').trim();
+        const password = (document.getElementById('password').value || '').trim();
+        const email = (document.getElementById('email').value || '').trim();
+
+        if (!username || !password) {
+            alert('Username and password are required.');
+            resetButton();
+            return;
+        }
+
         const payload = {
             action: isLogin ? 'login' : 'register',
-            username: document.getElementById('username').value,
-            password: document.getElementById('password').value,
-            email: document.getElementById('email').value
+            username,
+            password,
+            email
         };
 
         try {
@@ -86,13 +96,14 @@
             const data = await res.json();
 
             if (data.success) {
-                // --- CRITICAL DATA STORAGE ---
-                // We save the username for display and the UID for security/ownership
-                localStorage.setItem('chat_user', data.username);
-                localStorage.setItem('chat_uid', data.uid); 
-                
-                // Optional: Save avatar if returned
-                if (data.avatar) localStorage.setItem('chat_avatar', data.avatar);
+                const nextUser = data.username || data.name || username;
+                const nextUid = data.uid || data.userId || '';
+                const nextAvatar = data.avatar && data.avatar !== 'Default' ? data.avatar : '';
+
+                localStorage.setItem('chat_user', nextUser);
+                if (nextUid) localStorage.setItem('chat_uid', nextUid);
+                if (nextAvatar) localStorage.setItem('chat_avatar', nextAvatar);
+                else localStorage.removeItem('chat_avatar');
 
                 window.location.href = 'index.html';
             } else {

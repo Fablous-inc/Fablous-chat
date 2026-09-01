@@ -1,0 +1,59 @@
+name: Manual Sync Dev to Main
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: 'Type "sync" to confirm syncing dev → main'
+        required: true
+        default: ''
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+
+    steps:
+      - name: Validate confirmation
+        run: |
+          if [ "${{ github.event.inputs.confirm }}" != "sync" ]; then
+            echo "❌ Sync cancelled. You must type 'sync' to confirm."
+            exit 1
+          fi
+          echo "✅ Confirmation received. Proceeding with sync..."
+
+      - name: Checkout repo
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set git config
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+      - name: Checkout main branch
+        run: git checkout main
+
+      - name: Copy files from dev
+        run: |
+          git show dev:script.js > script.js || true
+          git show dev:style.css > style.css || true
+          git show dev:index.html > index.html || true
+          git show dev:auth.html > auth.html || true
+          git show dev:ap.html > ap.html || true
+          git show dev:staff.html > staff.html || true
+          git show dev:main.js > main.js || true
+
+      - name: Commit and push
+        run: |
+          if ! git diff --quiet; then
+            git add script.js style.css index.html auth.html ap.html staff.html main.js
+            git commit -m "🔄 Manual sync: dev → main"
+            git push origin main
+            echo "✅ Sync complete! Files pushed to main branch."
+          else
+            echo "ℹ️  No changes detected between dev and main."
+          fi
